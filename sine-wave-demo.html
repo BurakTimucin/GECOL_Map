@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sine Wave Calculator Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        input[type="range"] {
+            width: 100%;
+        }
+        input[type="number"] {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .value-display {
+            color: #2196F3;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        canvas {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 100%;
+            background-color: #fafafa;
+        }
+        .info {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+        .info h3 {
+            margin-top: 0;
+            color: #1976D2;
+        }
+        button {
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #1976D2;
+        }
+        .code-output {
+            background-color: #272822;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Sine Wave Calculator Demo</h1>
+
+    <div class="container">
+        <h2>Interactive Sine Wave Visualizer</h2>
+        <div class="controls">
+            <div class="control-group">
+                <label for="amplitude">Amplitude: <span id="amp-value" class="value-display">1.0</span></label>
+                <input type="range" id="amplitude" min="0.1" max="3" step="0.1" value="1">
+            </div>
+            <div class="control-group">
+                <label for="frequency">Frequency: <span id="freq-value" class="value-display">1.0</span></label>
+                <input type="range" id="frequency" min="0.1" max="5" step="0.1" value="1">
+            </div>
+            <div class="control-group">
+                <label for="phase">Phase (radians): <span id="phase-value" class="value-display">0.0</span></label>
+                <input type="range" id="phase" min="0" max="6.28" step="0.1" value="0">
+            </div>
+            <div class="control-group">
+                <label for="offset">Vertical Offset: <span id="offset-value" class="value-display">0.0</span></label>
+                <input type="range" id="offset" min="-2" max="2" step="0.1" value="0">
+            </div>
+        </div>
+        <canvas id="waveCanvas" width="1000" height="400"></canvas>
+
+        <div class="info">
+            <h3>Wave Properties</h3>
+            <p><strong>Equation:</strong> y = <span id="equation">A × sin(ωx + φ) + C</span></p>
+            <p><strong>Period:</strong> <span id="period">-</span> radians</p>
+            <p><strong>Angular Frequency (ω):</strong> <span id="omega">-</span> rad/s</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>Calculate Specific Values</h2>
+        <div class="controls">
+            <div class="control-group">
+                <label for="xValue">x value (radians):</label>
+                <input type="number" id="xValue" value="0" step="0.1">
+            </div>
+            <div class="control-group">
+                <button onclick="calculatePoint()">Calculate y value</button>
+            </div>
+        </div>
+        <div class="code-output" id="pointOutput">
+            Result will appear here...
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>Generate Wave Data</h2>
+        <div class="controls">
+            <div class="control-group">
+                <label for="numPoints">Number of Points:</label>
+                <input type="number" id="numPoints" value="100" min="10" max="1000">
+            </div>
+            <div class="control-group">
+                <button onclick="generateWaveData()">Generate Data Array</button>
+            </div>
+        </div>
+        <div class="code-output" id="dataOutput">
+            Generated data will appear here...
+        </div>
+    </div>
+
+    <script src="sine-wave-calculator.js"></script>
+    <script>
+        const canvas = document.getElementById('waveCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Control elements
+        const amplitudeInput = document.getElementById('amplitude');
+        const frequencyInput = document.getElementById('frequency');
+        const phaseInput = document.getElementById('phase');
+        const offsetInput = document.getElementById('offset');
+
+        // Value displays
+        const ampValue = document.getElementById('amp-value');
+        const freqValue = document.getElementById('freq-value');
+        const phaseValue = document.getElementById('phase-value');
+        const offsetValue = document.getElementById('offset-value');
+
+        // Info displays
+        const equationDisplay = document.getElementById('equation');
+        const periodDisplay = document.getElementById('period');
+        const omegaDisplay = document.getElementById('omega');
+
+        // Update displays when sliders change
+        amplitudeInput.addEventListener('input', updateWave);
+        frequencyInput.addEventListener('input', updateWave);
+        phaseInput.addEventListener('input', updateWave);
+        offsetInput.addEventListener('input', updateWave);
+
+        function updateWave() {
+            const amplitude = parseFloat(amplitudeInput.value);
+            const frequency = parseFloat(frequencyInput.value);
+            const phase = parseFloat(phaseInput.value);
+            const offset = parseFloat(offsetInput.value);
+
+            // Update value displays
+            ampValue.textContent = amplitude.toFixed(1);
+            freqValue.textContent = frequency.toFixed(1);
+            phaseValue.textContent = phase.toFixed(2);
+            offsetValue.textContent = offset.toFixed(1);
+
+            // Update equation
+            equationDisplay.textContent = `${amplitude} × sin(${frequency}x + ${phase.toFixed(2)}) + ${offset}`;
+
+            // Update period
+            const period = SineWaveCalculator.getPeriod(frequency);
+            periodDisplay.textContent = period.toFixed(4);
+
+            // Update omega
+            omegaDisplay.textContent = frequency.toFixed(2);
+
+            // Draw the wave
+            drawWave(amplitude, frequency, phase, offset);
+        }
+
+        function drawWave(amplitude, frequency, phase, offset) {
+            // Clear canvas
+            ctx.fillStyle = '#fafafa';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 1;
+
+            // Vertical grid lines
+            for (let x = 0; x <= canvas.width; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+
+            // Horizontal grid lines
+            for (let y = 0; y <= canvas.height; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            // Draw center line
+            const centerY = canvas.height / 2;
+            ctx.strokeStyle = '#999';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(canvas.width, centerY);
+            ctx.stroke();
+
+            // Generate wave data
+            const points = SineWaveCalculator.generateWave(
+                0,
+                4 * Math.PI,
+                canvas.width,
+                { amplitude, frequency, phase, offset }
+            );
+
+            // Draw the wave
+            ctx.strokeStyle = '#2196F3';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+
+            const scaleY = canvas.height / 8; // Scale for visibility
+
+            points.forEach((point, index) => {
+                const x = (point.x / (4 * Math.PI)) * canvas.width;
+                const y = centerY - (point.y * scaleY);
+
+                if (index === 0) {
+                    ctx.moveTo(x, y);
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+
+            ctx.stroke();
+        }
+
+        function calculatePoint() {
+            const x = parseFloat(document.getElementById('xValue').value);
+            const amplitude = parseFloat(amplitudeInput.value);
+            const frequency = parseFloat(frequencyInput.value);
+            const phase = parseFloat(phaseInput.value);
+            const offset = parseFloat(offsetInput.value);
+
+            const y = SineWaveCalculator.calculate(x, amplitude, frequency, phase, offset);
+
+            document.getElementById('pointOutput').textContent =
+                `x = ${x}\ny = ${y.toFixed(6)}\n\n` +
+                `Calculation: ${amplitude} × sin(${frequency} × ${x} + ${phase.toFixed(2)}) + ${offset}\n` +
+                `         = ${amplitude} × sin(${(frequency * x + phase).toFixed(4)}) + ${offset}\n` +
+                `         = ${amplitude} × ${Math.sin(frequency * x + phase).toFixed(6)} + ${offset}\n` +
+                `         = ${y.toFixed(6)}`;
+        }
+
+        function generateWaveData() {
+            const numPoints = parseInt(document.getElementById('numPoints').value);
+            const amplitude = parseFloat(amplitudeInput.value);
+            const frequency = parseFloat(frequencyInput.value);
+            const phase = parseFloat(phaseInput.value);
+            const offset = parseFloat(offsetInput.value);
+
+            const wave = SineWaveCalculator.generateWave(
+                0,
+                2 * Math.PI,
+                numPoints,
+                { amplitude, frequency, phase, offset }
+            );
+
+            const output = `Generated ${wave.length} points:\n\n` +
+                `First 10 points:\n${JSON.stringify(wave.slice(0, 10), null, 2)}\n\n` +
+                `...\n\n` +
+                `Last 10 points:\n${JSON.stringify(wave.slice(-10), null, 2)}`;
+
+            document.getElementById('dataOutput').textContent = output;
+        }
+
+        // Initial draw
+        updateWave();
+    </script>
+</body>
+</html>
